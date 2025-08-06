@@ -1,4 +1,4 @@
-import type { I18nExtractor } from "../core/types";
+import type { I18nExtractor } from "../core/types.js";
 
 export class BaseParser {
   public extractor: I18nExtractor;
@@ -13,8 +13,52 @@ export class BaseParser {
     return /[\u4e00-\u9fa5]/.test(text);
   }
 
-  // 添加提取的文本到对应文件
-  addExtractedText(filePath: string, text: string): void {
+  // 检查字符串是否在 console 调用中
+  isInConsoleCall(node: any): boolean {
+    if (!node) return false;
+
+    // 检查当前节点是否是 console 调用
+    if (node.type === "CallExpression") {
+      const callee = node.callee;
+      if (callee && callee.type === "MemberExpression") {
+        const object = callee.object;
+        if (
+          object &&
+          object.type === "Identifier" &&
+          object.name === "console"
+        ) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  // 检查字符串是否在注释中
+  isInComment(node: any): boolean {
+    if (!node) return false;
+
+    // 检查当前节点是否是注释
+    if (node.type === "CommentBlock" || node.type === "CommentLine") {
+      return true;
+    }
+
+    return false;
+  }
+
+  // 添加提取的文本到对应文件（过滤 console 调用和注释）
+  addExtractedText(filePath: string, text: string, node?: any): void {
+    // 如果提供了节点信息，检查是否在 console 调用中
+    if (node && this.isInConsoleCall(node)) {
+      return; // 跳过 console 调用中的文本
+    }
+
+    // 如果提供了节点信息，检查是否在注释中
+    if (node && this.isInComment(node)) {
+      return; // 跳过注释中的文本
+    }
+
     this.extractor.addExtractedText(filePath, text);
   }
 

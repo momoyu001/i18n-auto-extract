@@ -1,7 +1,7 @@
 // scripts/i18n/parse/ts-parser.js
 import * as parser from "@babel/parser";
 import { BaseParser } from "./base-parser.js";
-import { getTypeScriptBabelConfig } from "../config/babel-config";
+import { getTypeScriptBabelConfig } from "../config/babel-config.js";
 
 export class TsParser extends BaseParser {
   async parse(content: string, filePath: string): Promise<void> {
@@ -40,7 +40,7 @@ export class TsParser extends BaseParser {
       const value = node.value;
       if (this.containsChinese(value)) {
         console.log(`📝 从 TypeScript AST 提取中文: "${value}"`);
-        this.addExtractedText(filePath, value);
+        this.addExtractedText(filePath, value, node);
       }
     }
 
@@ -51,7 +51,7 @@ export class TsParser extends BaseParser {
           const value = quasi.value.raw;
           if (this.containsChinese(value)) {
             console.log(`📝 从 TypeScript AST 模板字符串提取中文: "${value}"`);
-            this.addExtractedText(filePath, value);
+            this.addExtractedText(filePath, value, node);
           }
         });
       }
@@ -62,7 +62,7 @@ export class TsParser extends BaseParser {
       const value = node.value.trim();
       if (value && this.containsChinese(value)) {
         console.log(`📝 从 TypeScript AST JSX 提取中文: "${value}"`);
-        this.addExtractedText(filePath, value);
+        this.addExtractedText(filePath, value, node);
       }
     }
 
@@ -75,7 +75,7 @@ export class TsParser extends BaseParser {
         this.containsChinese(value.value)
       ) {
         console.log(`📝 从 TypeScript AST JSX 属性提取中文: "${value.value}"`);
-        this.addExtractedText(filePath, value.value);
+        this.addExtractedText(filePath, value.value, node);
       }
     }
 
@@ -95,7 +95,7 @@ export class TsParser extends BaseParser {
         const value = node.key.value;
         if (this.containsChinese(value)) {
           console.log(`📝 从 TypeScript AST 属性签名提取中文: "${value}"`);
-          this.addExtractedText(filePath, value);
+          this.addExtractedText(filePath, value, node);
         }
       }
     }
@@ -106,7 +106,7 @@ export class TsParser extends BaseParser {
         const value = node.key.value;
         if (this.containsChinese(value)) {
           console.log(`📝 从 TypeScript AST 方法签名提取中文: "${value}"`);
-          this.addExtractedText(filePath, value);
+          this.addExtractedText(filePath, value, node);
         }
       }
     }
@@ -117,7 +117,7 @@ export class TsParser extends BaseParser {
         const value = node.id.name;
         if (this.containsChinese(value)) {
           console.log(`📝 从 TypeScript AST 接口声明提取中文: "${value}"`);
-          this.addExtractedText(filePath, value);
+          this.addExtractedText(filePath, value, node);
         }
       }
     }
@@ -128,7 +128,7 @@ export class TsParser extends BaseParser {
         const value = node.id.name;
         if (this.containsChinese(value)) {
           console.log(`📝 从 TypeScript AST 类型别名提取中文: "${value}"`);
-          this.addExtractedText(filePath, value);
+          this.addExtractedText(filePath, value, node);
         }
       }
     }
@@ -139,19 +139,9 @@ export class TsParser extends BaseParser {
         node.expression.arguments.forEach((arg: any) => {
           if (arg.type === "StringLiteral" && this.containsChinese(arg.value)) {
             console.log(`📝 从 TypeScript AST 装饰器提取中文: "${arg.value}"`);
-            this.addExtractedText(filePath, arg.value);
+            this.addExtractedText(filePath, arg.value, node);
           }
         });
-      }
-    }
-
-    // 处理注释中的中文（可选，通常不建议提取注释）
-    if (node.type === "CommentBlock" || node.type === "CommentLine") {
-      const value = node.value;
-      if (this.containsChinese(value)) {
-        console.log(`📝 从 TypeScript AST 注释提取中文: "${value}"`);
-        // 注意：通常不建议提取注释中的中文，这里仅作示例
-        // this.addExtractedText(filePath, value);
       }
     }
 

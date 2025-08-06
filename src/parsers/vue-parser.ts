@@ -158,7 +158,7 @@ export class VueParser extends BaseParser {
       const value = node.value;
       if (this.containsChinese(value)) {
         console.log(`📝 从 script AST 提取中文: "${value}"`);
-        this.addExtractedText(filePath, value);
+        this.addExtractedText(filePath, value, node);
       }
     }
 
@@ -169,7 +169,7 @@ export class VueParser extends BaseParser {
           const value = quasi.value.raw;
           if (this.containsChinese(value)) {
             console.log(`📝 从 script AST 模板字符串提取中文: "${value}"`);
-            this.addExtractedText(filePath, value);
+            this.addExtractedText(filePath, value, node);
           }
         });
       }
@@ -180,7 +180,7 @@ export class VueParser extends BaseParser {
       const value = node.value.trim();
       if (value && this.containsChinese(value)) {
         console.log(`📝 从 script AST JSX 提取中文: "${value}"`);
-        this.addExtractedText(filePath, value);
+        this.addExtractedText(filePath, value, node);
       }
     }
 
@@ -193,7 +193,7 @@ export class VueParser extends BaseParser {
         this.containsChinese(value.value)
       ) {
         console.log(`📝 从 script AST JSX 属性提取中文: "${value.value}"`);
-        this.addExtractedText(filePath, value.value);
+        this.addExtractedText(filePath, value.value, node);
       }
     }
 

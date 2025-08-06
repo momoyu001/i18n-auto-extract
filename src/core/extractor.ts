@@ -2,9 +2,9 @@
 import fs from "fs";
 import path from "path";
 import { glob } from "glob";
-import { VueParser } from "../parsers/vue-parser";
-import { JsParser } from "../parsers/js-parser";
-import { TsParser } from "../parsers/ts-parser";
+import { VueParser } from "../parsers/vue-parser.js";
+import { JsParser } from "../parsers/js-parser.js";
+import { TsParser } from "../parsers/ts-parser.js";
 import type {
   ExtractorOptions,
   I18nExtractor as I18nExtractorInterface,
@@ -19,7 +19,7 @@ export class I18nExtractor implements I18nExtractorInterface {
 
   constructor(options: Partial<ExtractorOptions> = {}) {
     this.options = {
-      input: "./src/**/*.{vue,js,ts}",
+      input: "./{src,test}/**/*.{vue,js,ts}",
       output: "./src/i18n/extracted.ts",
       srcRoot: "./src",
       keyGenerator: this.defaultKeyGenerator,
