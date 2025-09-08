@@ -6,6 +6,7 @@ import { VueParser } from "../parsers/vue-parser.js";
 import { JsParser } from "../parsers/js-parser.js";
 import { TsParser } from "../parsers/ts-parser.js";
 import { PathKeyGenerator } from "../utils/path-key-generator.js";
+import { templateVariableHandler } from "../utils/template-variable-handler.js";
 import type {
   ExtractorOptions,
   I18nExtractor as I18nExtractorInterface,
@@ -47,10 +48,23 @@ export class I18nExtractor implements I18nExtractorInterface {
 
   // 默认的 key 生成器
   defaultKeyGenerator(text: string): string {
-    return text
-      .replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, "")
-      .replace(/\s+/g, "_")
-      .substring(0, 30);
+    // 检查是否为处理过的模板变量文案（包含 {param} 格式）
+    const isProcessedTemplate = /\{[^}]+\}/.test(text);
+    
+    if (isProcessedTemplate) {
+      // 对于模板变量文案，生成更描述性的 key
+      return text
+        .replace(/\{[^}]+\}/g, "参数")  // 将 {param} 替换为 "参数"
+        .replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, "")
+        .replace(/\s+/g, "_")
+        .substring(0, 40);  // 稍微增加长度限制
+    } else {
+      // 普通文案使用原有逻辑
+      return text
+        .replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, "")
+        .replace(/\s+/g, "_")
+        .substring(0, 30);
+    }
   }
 
   // 将文件路径转换为对象 key
@@ -63,7 +77,18 @@ export class I18nExtractor implements I18nExtractorInterface {
     if (!this.extractedTexts.has(filePath)) {
       this.extractedTexts.set(filePath, new Set());
     }
-    this.extractedTexts.get(filePath)!.add(text);
+
+    // 处理模板变量
+    const processed = templateVariableHandler.processText(text);
+    
+    if (processed.hasVariables) {
+      // 如果包含模板变量，存储处理后的文本
+      this.extractedTexts.get(filePath)!.add(processed.processedText);
+      console.log(`🔄 模板变量处理: "${text}" -> "${processed.processedText}"`);
+    } else {
+      // 普通文案，直接存储
+      this.extractedTexts.get(filePath)!.add(text);
+    }
   }
 
   // 解析单个文件
