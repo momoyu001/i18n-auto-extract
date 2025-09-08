@@ -5,6 +5,7 @@ import { glob } from "glob";
 import { VueParser } from "../parsers/vue-parser.js";
 import { JsParser } from "../parsers/js-parser.js";
 import { TsParser } from "../parsers/ts-parser.js";
+import { PathKeyGenerator } from "../utils/path-key-generator.js";
 import type {
   ExtractorOptions,
   I18nExtractor as I18nExtractorInterface,
@@ -16,6 +17,8 @@ export class I18nExtractor implements I18nExtractorInterface {
   public vueParser: VueParser;
   public jsParser: JsParser;
   public tsParser: TsParser;
+  public pathKeyGenerator: PathKeyGenerator;
+  public allFilePaths: string[] = []; // 存储所有文件路径
 
   constructor(options: Partial<ExtractorOptions> = {}) {
     this.options = {
@@ -29,6 +32,12 @@ export class I18nExtractor implements I18nExtractorInterface {
 
     // 存储提取的中文文案，按文件路径分组
     this.extractedTexts = new Map();
+
+    // 初始化路径 key 生成器
+    this.pathKeyGenerator = new PathKeyGenerator({
+      srcRoot: this.options.srcRoot,
+      pagesDir: this.options.pagesDir
+    });
 
     // 初始化解析器
     this.vueParser = new VueParser(this);
@@ -46,39 +55,7 @@ export class I18nExtractor implements I18nExtractorInterface {
 
   // 将文件路径转换为对象 key
   pathToKey(filePath: string): string {
-    const relativePath = path.relative(this.options.srcRoot, filePath);
-    const dir = path.dirname(relativePath);
-    const name = path.basename(relativePath, path.extname(relativePath));
-
-    // 获取路径各部分
-    const pathParts = dir === "." ? [] : dir.split(path.sep);
-    
-    if (pathParts.length === 0) {
-      // 如果文件在 src 根目录，直接使用文件名
-      return name;
-    }
-
-    const firstDir = pathParts[0];
-    
-    // 判断是否为页面目录（pages 或 views）
-    if (firstDir === this.options.pagesDir) {
-      // 页面目录：使用第一层子目录作为 key
-      if (pathParts.length >= 2) {
-        // 例如：src/views/user/profile.vue -> user_profile
-        const pageKey = pathParts[1];
-        const restParts = pathParts.slice(2);
-        restParts.push(name);
-        return restParts.length > 0 ? `${pageKey}_${restParts.join("_")}` : pageKey;
-      } else {
-        // 例如：src/views/login.vue -> views_login
-        return `${firstDir}_${name}`;
-      }
-    } else {
-      // 其他目录：使用目录名作为 key
-      // 例如：src/components/button.vue -> components_button
-      pathParts.push(name);
-      return pathParts.join("_");
-    }
+    return this.pathKeyGenerator.generateKey(filePath, this.allFilePaths);
   }
 
   // 添加提取的文本到对应文件
@@ -118,28 +95,28 @@ export class I18nExtractor implements I18nExtractorInterface {
     this.extractedTexts.forEach((texts, filePath) => {
       const fileKey = this.pathToKey(filePath);
 
-      // 创建嵌套结构
-      const keys = fileKey.split("_");
+      // 创建嵌套结构，现在使用点分隔
+      const keys = fileKey.split(".");
       let current: Record<string, any> = result;
 
       // 创建嵌套路径
-      for (let i = 0; i < keys.length - 1; i++) {
+      for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         if (!current[key]) {
           current[key] = {};
         }
-        current = current[key];
+        
+        // 如果是最后一个 key，直接在这里添加文本
+        if (i === keys.length - 1) {
+          // 为每个中文文案生成 key
+          texts.forEach((text) => {
+            const textKey = this.options.keyGenerator!(text);
+            current[key][textKey] = text;
+          });
+        } else {
+          current = current[key];
+        }
       }
-
-      // 在最后一级添加文本
-      const finalKey = keys[keys.length - 1];
-      current[finalKey] = {};
-
-      // 为每个中文文案生成 key
-      texts.forEach((text) => {
-        const textKey = this.options.keyGenerator!(text);
-        current[finalKey][textKey] = text;
-      });
     });
 
     return result;
@@ -194,6 +171,7 @@ export type ExtractedKeys = keyof typeof extractedTexts;
   // 主执行方法
   async extract(): Promise<void> {
     const files = glob.sync(this.options.input);
+    this.allFilePaths = files; // 存储所有文件路径
     console.log(`🔍 开始扫描 ${files.length} 个文件...`);
 
     // 改动：使用 for...of 循环来支持 async/await
