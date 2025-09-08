@@ -23,7 +23,7 @@ export class I18nExtractor implements I18nExtractorInterface {
   constructor(options: Partial<ExtractorOptions> = {}) {
     this.options = {
       input: "./{src,test}/**/*.{vue,js,ts}",
-      output: "./src/i18n/extracted.ts",
+      output: "./src/i18n", // 改为目录路径
       srcRoot: "./src",
       keyGenerator: this.defaultKeyGenerator,
       pagesDir: "views", // 默认页面目录为 'views'
@@ -122,7 +122,7 @@ export class I18nExtractor implements I18nExtractorInterface {
     return result;
   }
 
-  // 生成 TypeScript 文件
+  // 生成 TypeScript 文件（中文和英文两个文件）
   generateTypeScriptFile(): void {
     const structure = this.generateNestedStructure();
 
@@ -138,25 +138,24 @@ export class I18nExtractor implements I18nExtractorInterface {
       hour12: false,
     });
 
-    const tsContent = `// 自动提取的中文文案
-// 生成时间: ${formattedTime}
-// 扫描文件数: ${this.extractedTexts.size}
-
-const extractedTexts = ${JSON.stringify(structure, null, 2)} as const;
-
-export default extractedTexts;
-
-export type ExtractedKeys = keyof typeof extractedTexts;
-`;
-
     // 确保输出目录存在
-    const outputDir = path.dirname(this.options.output);
+    const outputDir = this.options.output;
     if (!fs.existsSync(outputDir)) {
       fs.mkdirSync(outputDir, { recursive: true });
     }
 
-    fs.writeFileSync(this.options.output, tsContent);
-    console.log(`✅ 已生成文件: ${this.options.output}`);
+    // 生成中文文件
+    const zhContent = this.generateLanguageFile(structure, formattedTime, 'zh', '中文文案');
+    const zhFilePath = path.join(outputDir, 'zh.ts');
+    fs.writeFileSync(zhFilePath, zhContent);
+    console.log(`✅ 已生成中文文件: ${zhFilePath}`);
+
+    // 生成英文文件（空值）
+    const enStructure = this.generateEmptyStructure(structure);
+    const enContent = this.generateLanguageFile(enStructure, formattedTime, 'en', '英文文案（待翻译）');
+    const enFilePath = path.join(outputDir, 'en.ts');
+    fs.writeFileSync(enFilePath, enContent);
+    console.log(`✅ 已生成英文文件: ${enFilePath}`);
 
     // 统计信息
     let totalTexts = 0;
@@ -166,6 +165,37 @@ export type ExtractedKeys = keyof typeof extractedTexts;
     console.log(
       `📊 扫描了 ${this.extractedTexts.size} 个文件，提取了 ${totalTexts} 个中文文案`
     );
+  }
+
+  // 生成指定语言的文件内容
+  private generateLanguageFile(structure: Record<string, any>, formattedTime: string, lang: string, description: string): string {
+    return `// 自动提取的${description}
+// 生成时间: ${formattedTime}
+// 扫描文件数: ${this.extractedTexts.size}
+
+const ${lang} = ${JSON.stringify(structure, null, 2)} as const;
+
+export default ${lang};
+
+export type ExtractedKeys = keyof typeof ${lang};
+`;
+  }
+
+  // 生成空值结构（用于英文文件）
+  private generateEmptyStructure(structure: Record<string, any>): Record<string, any> {
+    const result: Record<string, any> = {};
+    
+    for (const [key, value] of Object.entries(structure)) {
+      if (typeof value === 'string') {
+        // 直接的文案值，设为空字符串
+        result[key] = "";
+      } else if (typeof value === 'object' && value !== null) {
+        // 嵌套对象，递归处理
+        result[key] = this.generateEmptyStructure(value);
+      }
+    }
+    
+    return result;
   }
 
   // 主执行方法

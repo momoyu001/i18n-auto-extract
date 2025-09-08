@@ -1,6 +1,6 @@
 export interface ExtractorOptions {
   input: string;
-  output: string;
+  output: string; // 输出目录路径，会在此目录下生成 zh.ts 和 en.ts
   srcRoot: string;
   keyGenerator?: (text: string) => string;
   pagesDir?: string; // 页面目录名，如 'pages' 或 'views'，默认为 'views'
