@@ -23,6 +23,7 @@ export class I18nExtractor implements I18nExtractorInterface {
       output: "./src/i18n/extracted.ts",
       srcRoot: "./src",
       keyGenerator: this.defaultKeyGenerator,
+      pagesDir: "views", // 默认页面目录为 'views'
       ...options,
     };
 
@@ -49,11 +50,35 @@ export class I18nExtractor implements I18nExtractorInterface {
     const dir = path.dirname(relativePath);
     const name = path.basename(relativePath, path.extname(relativePath));
 
-    // 将路径转换为嵌套的 key 结构
+    // 获取路径各部分
     const pathParts = dir === "." ? [] : dir.split(path.sep);
-    pathParts.push(name);
+    
+    if (pathParts.length === 0) {
+      // 如果文件在 src 根目录，直接使用文件名
+      return name;
+    }
 
-    return pathParts.join("_");
+    const firstDir = pathParts[0];
+    
+    // 判断是否为页面目录（pages 或 views）
+    if (firstDir === this.options.pagesDir) {
+      // 页面目录：使用第一层子目录作为 key
+      if (pathParts.length >= 2) {
+        // 例如：src/views/user/profile.vue -> user_profile
+        const pageKey = pathParts[1];
+        const restParts = pathParts.slice(2);
+        restParts.push(name);
+        return restParts.length > 0 ? `${pageKey}_${restParts.join("_")}` : pageKey;
+      } else {
+        // 例如：src/views/login.vue -> views_login
+        return `${firstDir}_${name}`;
+      }
+    } else {
+      // 其他目录：使用目录名作为 key
+      // 例如：src/components/button.vue -> components_button
+      pathParts.push(name);
+      return pathParts.join("_");
+    }
   }
 
   // 添加提取的文本到对应文件

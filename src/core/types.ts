@@ -3,6 +3,7 @@ export interface ExtractorOptions {
   output: string;
   srcRoot: string;
   keyGenerator?: (text: string) => string;
+  pagesDir?: string; // 页面目录名，如 'pages' 或 'views'，默认为 'views'
 }
 
 export interface I18nExtractor {

@@ -6,11 +6,13 @@ program
   .option("-i, --input <pattern>", "输入文件模式", "./src/**/*.{vue,js,ts}")
   .option("-o, --output <path>", "输出文件路径", "./src/i18n/extracted.ts")
   .option("-r, --srcRoot <path>", "源码根目录", "./src")
+  .option("-p, --pagesDir <name>", "页面目录名称（如 pages 或 views）", "views")
   .action(async (options) => {
     const extractor = new I18nExtractor({
       input: options.input,
       output: options.output,
       srcRoot: options.srcRoot,
+      pagesDir: options.pagesDir,
     });
     await extractor.extract();
   });
