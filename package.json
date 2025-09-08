@@ -11,7 +11,9 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "extract": "node dist/cli.js --input './test/**/*.{vue,js,ts}' --output './output/extracted.ts'"
+    "extract": "node dist/cli.js --input './test/**/*.{vue,js,ts}' --output './output/extracted.ts' --srcRoot './test'",
+    "extract:views": "node dist/cli.js --input './test/views-demo/**/*.{vue,js,ts}' --output './output/views-extracted.ts' --srcRoot './test/views-demo'",
+    "extract:pages": "node dist/cli.js --input './test/pages-demo/**/*.{vue,js,ts}' --output './output/pages-extracted.ts' --srcRoot './test/pages-demo' --pagesDir 'pages'"
   },
   "dependencies": {
     "@babel/parser": "^7.28.0",
