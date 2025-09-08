@@ -150,13 +150,17 @@ export class VueParser extends BaseParser {
   }
 
   // 递归处理 script AST 节点
-  processScriptNodeRecursive(node: any, filePath: string): void {
+  processScriptNodeRecursive(node: any, filePath: string, parent?: any): void {
     if (!node) return;
 
     // 处理字符串字面量
     if (node.type === "StringLiteral") {
       const value = node.value;
       if (this.containsChinese(value)) {
+        // 检查是否在 console 调用中
+        if (this.isStringInConsoleCall(parent)) {
+          return; // 跳过 console 中的文本
+        }
         console.log(`📝 从 script AST 提取中文: "${value}"`);
         this.addExtractedText(filePath, value, node);
       }
@@ -168,6 +172,10 @@ export class VueParser extends BaseParser {
         node.quasis.forEach((quasi: any) => {
           const value = quasi.value.raw;
           if (this.containsChinese(value)) {
+            // 检查是否在 console 调用中
+            if (this.isStringInConsoleCall(parent)) {
+              return; // 跳过 console 中的文本
+            }
             console.log(`📝 从 script AST 模板字符串提取中文: "${value}"`);
             this.addExtractedText(filePath, value, node);
           }
@@ -202,12 +210,34 @@ export class VueParser extends BaseParser {
       if (node[key] && typeof node[key] === "object") {
         if (Array.isArray(node[key])) {
           node[key].forEach((child: any) => {
-            this.processScriptNodeRecursive(child, filePath);
+            this.processScriptNodeRecursive(child, filePath, node);
           });
         } else {
-          this.processScriptNodeRecursive(node[key], filePath);
+          this.processScriptNodeRecursive(node[key], filePath, node);
         }
       }
     }
+  }
+
+  // 检查字符串是否在 console 调用中
+  private isStringInConsoleCall(parent: any): boolean {
+    if (!parent) return false;
+    
+    // 检查父节点是否是 console 调用
+    if (parent.type === "CallExpression") {
+      const callee = parent.callee;
+      if (callee && callee.type === "MemberExpression") {
+        const object = callee.object;
+        if (
+          object &&
+          object.type === "Identifier" &&
+          object.name === "console"
+        ) {
+          return true;
+        }
+      }
+    }
+    
+    return false;
   }
 }

@@ -48,16 +48,20 @@ export class I18nExtractor implements I18nExtractorInterface {
 
   // 默认的 key 生成器
   defaultKeyGenerator(text: string): string {
-    // 检查是否为处理过的模板变量文案（包含 {param} 格式）
-    const isProcessedTemplate = /\{[^}]+\}/.test(text);
+    // 处理模板变量文案，为不同的模板变量生成不同的 key
+    const processed = templateVariableHandler.processText(text);
     
-    if (isProcessedTemplate) {
-      // 对于模板变量文案，生成更描述性的 key
-      return text
-        .replace(/\{[^}]+\}/g, "参数")  // 将 {param} 替换为 "参数"
+    if (processed.hasVariables) {
+      // 对于模板变量文案，使用原始文本中的变量来区分
+      const variables = processed.variables.map(v => v.paramName).sort().join('_');
+      const baseKey = text
+        .replace(/\{\{[^}]+\}\}/g, "参数")  // 将 {{ var }} 替换为 "参数"
         .replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, "")
         .replace(/\s+/g, "_")
-        .substring(0, 40);  // 稍微增加长度限制
+        .substring(0, 30);
+      
+      // 为不同的变量添加后缀
+      return `${baseKey}_${variables}`;
     } else {
       // 普通文案使用原有逻辑
       return text
@@ -82,8 +86,9 @@ export class I18nExtractor implements I18nExtractorInterface {
     const processed = templateVariableHandler.processText(text);
     
     if (processed.hasVariables) {
-      // 如果包含模板变量，存储处理后的文本
-      this.extractedTexts.get(filePath)!.add(processed.processedText);
+      // 如果包含模板变量，存储原始文本用于生成唯一 key
+      // 但是在最终输出时会转换为处理后的格式
+      this.extractedTexts.get(filePath)!.add(text); // 存储原始文本
       console.log(`🔄 模板变量处理: "${text}" -> "${processed.processedText}"`);
     } else {
       // 普通文案，直接存储
@@ -135,8 +140,18 @@ export class I18nExtractor implements I18nExtractorInterface {
         if (i === keys.length - 1) {
           // 为每个中文文案生成 key
           texts.forEach((text) => {
-            const textKey = this.options.keyGenerator!(text);
-            current[key][textKey] = text;
+            // 处理模板变量
+            const processed = templateVariableHandler.processText(text);
+            
+            if (processed.hasVariables) {
+              // 对于模板变量，使用原始文本生成唯一 key，使用处理后的文本作为 value
+              const textKey = this.options.keyGenerator!(text);
+              current[key][textKey] = processed.processedText;
+            } else {
+              // 普通文案，正常处理
+              const textKey = this.options.keyGenerator!(text);
+              current[key][textKey] = text;
+            }
           });
         } else {
           current = current[key];

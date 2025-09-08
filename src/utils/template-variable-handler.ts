@@ -97,11 +97,20 @@ export class TemplateVariableHandler {
     // 有模板变量，生成描述性的 key
     let keyName = text;
     
-    // 将模板变量替换为占位符描述
+    // 将模板变量替换为占位符描述，使用所有参数名避免冲突
+    const paramNames = variables.map(v => v.paramName).sort().join('_');
     variables.forEach(variable => {
-      const placeholder = variable.paramName;
-      keyName = keyName.replace(variable.fullMatch, placeholder);
+      keyName = keyName.replace(variable.fullMatch, '参数');
     });
+
+    // 如果有不同的参数名，在 key 后面添加参数标识来区分
+    const uniqueParams = [...new Set(variables.map(v => v.paramName))];
+    if (uniqueParams.length > 1) {
+      keyName = keyName + '_' + paramNames;
+    } else if (uniqueParams.length === 1 && uniqueParams[0] !== 'label') {
+      // 如果只有一个参数但不是常见的 label，也添加参数标识
+      keyName = keyName + '_' + uniqueParams[0];
+    }
 
     return this.sanitizeKeyName(keyName);
   }

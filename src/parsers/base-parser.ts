@@ -14,12 +14,27 @@ export class BaseParser {
   }
 
   // 检查字符串是否在 console 调用中
-  isInConsoleCall(node: any): boolean {
+  isInConsoleCall(node: any, parent?: any): boolean {
     if (!node) return false;
 
     // 检查当前节点是否是 console 调用
     if (node.type === "CallExpression") {
       const callee = node.callee;
+      if (callee && callee.type === "MemberExpression") {
+        const object = callee.object;
+        if (
+          object &&
+          object.type === "Identifier" &&
+          object.name === "console"
+        ) {
+          return true;
+        }
+      }
+    }
+
+    // 检查父节点是否是 console 调用
+    if (parent && parent.type === "CallExpression") {
+      const callee = parent.callee;
       if (callee && callee.type === "MemberExpression") {
         const object = callee.object;
         if (
