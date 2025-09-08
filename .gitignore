@@ -24,4 +24,4 @@ dist-ssr
 *.sw?
 
 # 测试时生成文件，不需要提交
-test/output
+output/*
